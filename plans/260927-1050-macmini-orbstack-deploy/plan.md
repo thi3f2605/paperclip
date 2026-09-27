@@ -1,6 +1,6 @@
 # Plan — Move Paperclip from Railway to Mac mini (OrbStack + Cloudflare Tunnel)
 
-Status: ready to execute (user runs host steps; no SSH access)
+Status: in progress — stack live, awaiting first admin + Railway import
 
 ## Contract
 - **Outcome:** Paperclip v2026.916.1 runs always-on on the Mac mini at https://paperclip.vibesoccer26.com, single-user, Railway retired.
@@ -17,10 +17,10 @@ Status: ready to execute (user runs host steps; no SSH access)
 ## Phases
 | # | Phase | Owner | Status |
 |---|---|---|---|
-| 1 | Discover cloudflared network, fill `.env` | user | todo |
-| 2 | `docker compose up`, in-container health | user | todo |
-| 3 | Tunnel route + Access app | Claude via Chrome (needs OK) | todo |
-| 4 | First admin via bootstrap-ceo | user | todo |
+| 1 | Discover cloudflared network, fill `.env` | Claude (SSH) | done — `secondbrain` |
+| 2 | `docker compose up`, in-container health | Claude (SSH) | done |
+| 3 | Tunnel route + Access app | Claude via Chrome | done — 302 to Access verified |
+| 4 | First admin via bootstrap-ceo | Claude mints, user accepts | invite minted |
 | 5 | Export Railway → import, verify, agent smoke task | user + Claude | todo |
 | 6 | Always-on host settings + backups, reboot test | user | todo |
 | 7 | Stop Railway | user | todo |
@@ -29,9 +29,9 @@ Execution detail: [runbook.md](runbook.md). Files: [compose.yml](compose.yml), [
 
 ## Risks
 - Secrets encrypted by Railway's key may not import → re-enter.
-- `bootstrap-ceo` via npx inside the container not yet exercised on this setup.
+- `bootstrap-ceo` needs a throwaway --config (see runbook step 5).
 - OrbStack needs a logged-in session → auto-login required for unattended restarts.
 - Losing the `paperclip-data` volume loses the secrets master key → back it up.
 
 ## Unresolved
-- Exact cloudflared network name (phase 1 output).
+- none

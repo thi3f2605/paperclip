@@ -42,12 +42,19 @@ docker exec paperclip curl -fsS http://localhost:3100/api/health
 Check from a phone on mobile data: Access login appears, then Paperclip.
 
 ## 5. First admin (public mode has no browser claim)
-Sign up in the UI first, then mint the one-time invite:
+The CLI refuses to run without a config file (the server here is env-configured),
+so feed it a throwaway config in /tmp — never write one under /paperclip.
+Run as `node` with a /tmp HOME so npx caches don't land root-owned in the volume:
 ```sh
-docker exec -it paperclip npx --yes paperclipai@2026.916.1 auth bootstrap-ceo \
-  --data-dir /paperclip --base-url https://paperclip.vibesoccer26.com
+printf '%s' '{"$meta":{"version":1,"updatedAt":"2026-09-27T00:00:00Z","source":"configure"},"database":{"mode":"postgres"},"logging":{"mode":"file","logDir":"/tmp/bh/logs"},"server":{"deploymentMode":"authenticated","exposure":"public","host":"0.0.0.0","port":3100},"auth":{"baseUrlMode":"explicit","publicBaseUrl":"https://paperclip.vibesoccer26.com"}}' \
+  | docker exec -i -u node paperclip sh -c 'mkdir -p /tmp/bh && cat > /tmp/bh/config.json'
+docker exec -u node -e HOME=/tmp/bh paperclip bash -lc \
+  'npx --yes paperclipai@2026.916.1 auth bootstrap-ceo --config /tmp/bh/config.json \
+     --base-url https://paperclip.vibesoccer26.com; rm -rf /tmp/bh'
 ```
-Open the printed invite URL while signed in.
+`DATABASE_URL` is inherited from the container env. Open the printed invite URL
+(valid 72h), pass Access, then sign up — the account that accepts it becomes admin.
+Add `--force` to mint a replacement if the invite expired.
 
 ## 6. Migrate from Railway
 1. Railway instance → Company settings → Export (full bundle). Download it.
