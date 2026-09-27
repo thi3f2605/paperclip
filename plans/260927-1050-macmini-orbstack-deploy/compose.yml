@@ -1,0 +1,72 @@
+# Paperclip on the Mac mini (OrbStack), published through the existing
+# Cloudflare Tunnel "secondbrain" as https://paperclip.vibesoccer26.com.
+#
+# No host ports are published: cloudflared reaches the server by container
+# name over the shared edge network, and Postgres is only reachable inside
+# this project's private network.
+#
+#   cp .env.example .env   # fill in secrets + EDGE_NETWORK
+#   docker compose pull && docker compose up -d
+name: paperclip
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: paperclip-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: paperclip
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+      POSTGRES_DB: paperclip
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperclip -d paperclip"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+
+  paperclip:
+    image: "ghcr.io/paperclipai/paperclip:${PAPERCLIP_VERSION:-2026.916.1}"
+    # The tunnel route targets http://paperclip:3100, so this name is a contract.
+    container_name: paperclip
+    restart: unless-stopped
+    # Backstop against leaked agent processes (image runs tini as PID 1).
+    pids_limit: 2048
+    environment:
+      DATABASE_URL: "postgres://paperclip:${POSTGRES_PASSWORD}@db:5432/paperclip"
+      HOST: "0.0.0.0"
+      PORT: "3100"
+      SERVE_UI: "true"
+      PAPERCLIP_HOME: "/paperclip"
+      PAPERCLIP_DEPLOYMENT_MODE: "authenticated"
+      PAPERCLIP_DEPLOYMENT_EXPOSURE: "public"
+      PAPERCLIP_PUBLIC_URL: "https://paperclip.vibesoccer26.com"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}"
+      PAPERCLIP_TOOL_ACTION_SIGNING_SECRET: "${PAPERCLIP_TOOL_ACTION_SIGNING_SECRET:?PAPERCLIP_TOOL_ACTION_SIGNING_SECRET must be set}"
+      # Optional: API-key auth for local adapters. Leave empty to sign in to
+      # Claude/Codex subscriptions from the Paperclip UI instead.
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+    volumes:
+      # Instance data: secrets master key, agent workspaces, uploads. Back it up.
+      - paperclip-data:/paperclip
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - edge
+
+volumes:
+  pgdata:
+  paperclip-data:
+
+networks:
+  internal:
+  # The network the cloudflared container already uses (see runbook step 1).
+  edge:
+    name: "${EDGE_NETWORK:?EDGE_NETWORK must be set to the cloudflared network}"
+    external: true
