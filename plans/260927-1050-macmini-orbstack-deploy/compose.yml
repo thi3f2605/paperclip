@@ -46,8 +46,11 @@ services:
       PAPERCLIP_PUBLIC_URL: "https://paperclip.vibesoccer26.com"
       BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}"
       PAPERCLIP_TOOL_ACTION_SIGNING_SECRET: "${PAPERCLIP_TOOL_ACTION_SIGNING_SECRET:?PAPERCLIP_TOOL_ACTION_SIGNING_SECRET must be set}"
-      # Optional: API-key auth for local adapters. Leave empty to sign in to
-      # Claude/Codex subscriptions from the Paperclip UI instead.
+      # Auth for the bundled Claude/Codex CLIs. In-UI local login is not
+      # supported in this mode, so provide one of these:
+      #   CLAUDE_CODE_OAUTH_TOKEN — Pro/Max subscription (`claude setup-token`)
+      #   ANTHROPIC_API_KEY       — pay-per-use API key
+      CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
     volumes:

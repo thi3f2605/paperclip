@@ -48,9 +48,12 @@ Run as `node` with a /tmp HOME so npx caches don't land root-owned in the volume
 ```sh
 printf '%s' '{"$meta":{"version":1,"updatedAt":"2026-09-27T00:00:00Z","source":"configure"},"database":{"mode":"postgres"},"logging":{"mode":"file","logDir":"/tmp/bh/logs"},"server":{"deploymentMode":"authenticated","exposure":"public","host":"0.0.0.0","port":3100},"auth":{"baseUrlMode":"explicit","publicBaseUrl":"https://paperclip.vibesoccer26.com"}}' \
   | docker exec -i -u node paperclip sh -c 'mkdir -p /tmp/bh && cat > /tmp/bh/config.json'
-docker exec -u node -e HOME=/tmp/bh paperclip bash -lc \
+# Output goes to a file inside the container: piping npx straight back over
+# ssh can hang after the invite is minted and lose the one-time URL.
+docker exec -u node -e HOME=/tmp/bh-home paperclip bash -c \
   'npx --yes paperclipai@2026.916.1 auth bootstrap-ceo --config /tmp/bh/config.json \
-     --base-url https://paperclip.vibesoccer26.com; rm -rf /tmp/bh'
+     --base-url https://paperclip.vibesoccer26.com > /tmp/bh/out.txt 2>&1 </dev/null;
+   grep -E "Invite URL|Expires" /tmp/bh/out.txt; rm -rf /tmp/bh'
 ```
 `DATABASE_URL` is inherited from the container env. Open the printed invite URL
 (valid 72h), pass Access, then sign up — the account that accepts it becomes admin.
